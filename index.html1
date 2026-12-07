@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Supermarket Billing System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e4ecef; --panel:#ffffff; --ink:#14282e; --muted:#5d727a; --line:#c8d6db;
+  --accent:#0b6e6e; --accent-ink:#ffffff; --sale:#c2410c; --paper:#fbfcfc;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1b1f; --panel:#18282d; --ink:#e6f0f2; --muted:#8fa6ad; --line:#2b4046;
+    --accent:#3fc1b8; --accent-ink:#062022; --sale:#fb923c; --paper:#e9eff0;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1b1f; --panel:#18282d; --ink:#e6f0f2; --muted:#8fa6ad; --line:#2b4046;
+  --accent:#3fc1b8; --accent-ink:#062022; --sale:#fb923c; --paper:#e9eff0; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
+header{padding:28px 20px 8px;max-width:1080px;margin:0 auto}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0 0 8px;font-weight:800;letter-spacing:-.02em}
+header p{margin:0;color:var(--muted);max-width:60ch}
+main{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;max-width:1080px;margin:16px auto 0;padding:0 20px 40px}
+@media (max-width:820px){main{grid-template-columns:1fr}}
+h2{font-size:18px;margin:0 0 12px;font-weight:700}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tab{font:inherit;font-size:14px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tab[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.item{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.item b{font-weight:700}
+.price{font-family:"IBM Plex Mono",monospace;font-size:14px;color:var(--muted)}
+.qty{display:flex;align-items:center;gap:8px;margin-top:auto}
+.qty button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:18px;cursor:pointer}
+.qty button:hover{border-color:var(--accent)}
+.qty span{min-width:24px;text-align:center;font-family:"IBM Plex Mono",monospace}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.receipt{background:var(--paper);color:#14282e;font-family:"IBM Plex Mono",monospace;font-size:13px;padding:20px 18px 26px;border-radius:4px;position:relative;
+  -webkit-mask:radial-gradient(circle 7px at 50% 100%,#0000 98%,#000) 0 100%/18px 100% repeat-x;mask:radial-gradient(circle 7px at 50% 100%,#0000 98%,#000) 0 100%/18px 100% repeat-x;
+  -webkit-mask-size:18px 100%;mask-size:18px 100%;padding-bottom:30px}
+.receipt h3{text-align:center;margin:0;font-size:15px;font-weight:600}
+.receipt .sub{text-align:center;color:#5d727a;margin-bottom:10px}
+.rule{border:0;border-top:1px dashed #9db0b6;margin:10px 0}
+.row{display:flex;justify-content:space-between;gap:10px}
+.line{margin-bottom:6px}
+.line small{display:block;color:#5d727a}
+.save{color:var(--sale)}
+.total{font-weight:600;font-size:16px}
+.empty{color:#5d727a;text-align:center;padding:24px 0}
+.actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:700;padding:10px 18px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.rules{font-size:14px;color:var(--muted);margin:14px 0 0}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:700}
+pre{background:#0f1b1f;color:#d7e8ea;padding:14px;border-radius:10px;overflow-x:auto;font:12.5px/1.5 "IBM Plex Mono",monospace;margin:10px 0 0}
+.note{margin-top:10px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Supermarket Billing System</h1>
+  <p>Pick products, set quantities, and get an itemized bill with discounts and GST applied.</p>
+</header>
+<main>
+  <section class="panel" aria-labelledby="ph">
+    <h2 id="ph">Products</h2>
+    <div class="tabs" id="tabs" role="group" aria-label="Filter by category"></div>
+    <div class="grid" id="grid"></div>
+    <p class="rules">Discounts: 10% off any item when you buy 5 or more. Another 5% off the bill when it passes ₹1,000 after item discounts. GST 5% is added last.</p>
+    <details>
+      <summary>How it works in Python</summary>
+      <pre>products = [
+    {"id": 1, "name": "Basmati Rice 1kg", "price": 95},
+    {"id": 2, "name": "Toor Dal 1kg",     "price": 140},
+]
+
+def item_total(price, qty):
+    total = price * qty
+    discount = total * 0.10 if qty >= 5 else 0
+    return total, discount
+
+def make_bill(cart):
+    subtotal = 0
+    for pid, qty in cart.items():
+        p = next(x for x in products if x["id"] == pid)
+        total, disc = item_total(p["price"], qty)
+        subtotal += total - disc
+    bill_disc = subtotal * 0.05 if subtotal > 1000 else 0
+    gst = (subtotal - bill_disc) * 0.05
+    return subtotal - bill_disc + gst</pre>
+      <p class="note">The page uses the same logic: a list of dictionaries, loops, operators and functions.</p>
+    </details>
+  </section>
+
+  <section aria-labelledby="rh">
+    <h2 id="rh">Bill</h2>
+    <div class="receipt" id="receipt" aria-live="polite"></div>
+    <div class="actions">
+      <button class="btn" id="gen">Generate bill</button>
+      <button class="btn ghost" id="clear">Clear cart</button>
+    </div>
+  </section>
+</main>
+
+<script>
+// Product list: a list of dictionaries (objects)
+var products = [
+  {id:1,name:"Basmati Rice 1kg",cat:"Grocery",price:95},
+  {id:2,name:"Toor Dal 1kg",cat:"Grocery",price:140},
+  {id:3,name:"Sunflower Oil 1L",cat:"Grocery",price:165},
+  {id:4,name:"Sugar 1kg",cat:"Grocery",price:48},
+  {id:5,name:"Milk 500ml",cat:"Dairy",price:30},
+  {id:6,name:"Curd 400g",cat:"Dairy",price:40},
+  {id:7,name:"Paneer 200g",cat:"Dairy",price:90},
+  {id:8,name:"Bananas 1 dozen",cat:"Fresh",price:60},
+  {id:9,name:"Tomatoes 1kg",cat:"Fresh",price:35},
+  {id:10,name:"Potatoes 1kg",cat:"Fresh",price:30},
+  {id:11,name:"Biscuits Pack",cat:"Snacks",price:25},
+  {id:12,name:"Instant Noodles",cat:"Snacks",price:14},
+  {id:13,name:"Tea Powder 250g",cat:"Beverages",price:120},
+  {id:14,name:"Orange Juice 1L",cat:"Beverages",price:110}
+];
+var cart = {};          // dictionary: product id -> quantity
+var category = "All";
+var finalBill = null;   // set when a bill is generated
+var billNo = 1000;
+
+function money(n){ return "₹" + n.toFixed(2); }
+function byId(id){ for (var i=0;i<products.length;i++){ if(products[i].id===id) return products[i]; } }
+
+function itemTotal(price, qty){
+  var total = price * qty;
+  var discount = qty >= 5 ? total * 0.10 : 0;
+  return {total:total, discount:discount};
+}
+
+function calculate(){
+  var lines = [], subtotal = 0;
+  for (var id in cart){
+    var q = cart[id]; if(!q) continue;
+    var p = byId(+id), t = itemTotal(p.price, q);
+    lines.push({name:p.name, qty:q, price:p.price, total:t.total, discount:t.discount});
+    subtotal += t.total - t.discount;
+  }
+  var billDisc = subtotal > 1000 ? subtotal * 0.05 : 0;
+  var taxable = subtotal - billDisc;
+  var gst = taxable * 0.05;
+  return {lines:lines, subtotal:subtotal, billDisc:billDisc, gst:gst, grand:taxable + gst};
+}
+
+function renderTabs(){
+  var cats = ["All"];
+  products.forEach(function(p){ if(cats.indexOf(p.cat)<0) cats.push(p.cat); });
+  var el = document.getElementById("tabs"); el.innerHTML = "";
+  cats.forEach(function(c){
+    var b = document.createElement("button");
+    b.className = "tab"; b.textContent = c; b.setAttribute("aria-pressed", c===category);
+    b.onclick = function(){ category = c; renderTabs(); renderGrid(); };
+    el.appendChild(b);
+  });
+}
+
+function renderGrid(){
+  var el = document.getElementById("grid"); el.innerHTML = "";
+  products.forEach(function(p){
+    if(category!=="All" && p.cat!==category) return;
+    var d = document.createElement("div"); d.className = "item";
+    d.innerHTML = '<b>'+p.name+'</b><span class="price">'+money(p.price)+'</span>'+
+      '<div class="qty"><button aria-label="Remove one '+p.name+'" data-a="-" data-id="'+p.id+'">−</button>'+
+      '<span id="q'+p.id+'">'+(cart[p.id]||0)+'</span>'+
+      '<button aria-label="Add one '+p.name+'" data-a="+" data-id="'+p.id+'">+</button></div>';
+    el.appendChild(d);
+  });
+}
+
+document.getElementById("grid").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-a]"); if(!b) return;
+  var id = +b.dataset.id, cur = cart[id]||0;
+  cart[id] = Math.max(0, cur + (b.dataset.a==="+" ? 1 : -1));
+  if(!cart[id]) delete cart[id];
+  finalBill = null;
+  document.getElementById("q"+id).textContent = cart[id]||0;
+  renderReceipt();
+});
+
+function renderReceipt(){
+  var r = document.getElementById("receipt"), c = calculate();
+  var head = '<h3>FRESHMART SUPERMARKET</h3><div class="sub">' +
+    (finalBill ? 'Bill No. '+finalBill.no+'<br>'+finalBill.time : 'Draft bill (not generated)') + '</div><hr class="rule">';
+  if(!c.lines.length){ r.innerHTML = head + '<div class="empty">Cart is empty.<br>Add products to start a bill.</div>'; setBtns(false); return; }
+  var h = head;
+  c.lines.forEach(function(l){
+    h += '<div class="line"><div class="row"><span>'+l.name+'</span><span>'+money(l.total)+'</span></div>'+
+      '<small>'+l.qty+' × '+money(l.price)+'</small>'+
+      (l.discount ? '<div class="row save"><span>Bulk discount 10%</span><span>−'+money(l.discount)+'</span></div>' : '')+'</div>';
+  });
+  h += '<hr class="rule"><div class="row"><span>Subtotal</span><span>'+money(c.subtotal)+'</span></div>';
+  if(c.billDisc) h += '<div class="row save"><span>Bill discount 5%</span><span>−'+money(c.billDisc)+'</span></div>';
+  h += '<div class="row"><span>GST 5%</span><span>'+money(c.gst)+'</span></div><hr class="rule">'+
+       '<div class="row total"><span>TOTAL</span><span>'+money(c.grand)+'</span></div>';
+  if(finalBill) h += '<div class="sub" style="margin-top:12px">Thank you for shopping with us!</div>';
+  r.innerHTML = h; setBtns(true);
+}
+function setBtns(has){ document.getElementById("gen").disabled = !has; document.getElementById("clear").disabled = !has; }
+
+document.getElementById("gen").onclick = function(){
+  billNo++;
+  finalBill = {no:billNo, time:new Date().toLocaleString()};
+  renderReceipt();
+};
+document.getElementById("clear").onclick = function(){
+  cart = {}; finalBill = null; renderGrid(); renderReceipt();
+};
+
+renderTabs(); renderGrid(); renderReceipt();
+</script>
+</body>
+</html>
